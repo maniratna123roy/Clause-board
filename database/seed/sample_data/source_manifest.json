@@ -1,0 +1,76 @@
+{
+  "files": [
+    {
+      "filename": "01_acquisition_agreement_v1.docx",
+      "logical_source_id": "SRC-AGREEMENT",
+      "source_revision": 1,
+      "replaces": null,
+      "sha256": "d1d674d1a6772558a8be5310d646775ba6a8261b37cd4530e54a9fa1d6a53561",
+      "size": 36922
+    },
+    {
+      "filename": "02_commercial_terms.pdf",
+      "logical_source_id": "SRC-TERMS",
+      "source_revision": 1,
+      "replaces": null,
+      "sha256": "65a608aeee0cb59633f7b23d0f7d8115ee71ec7b48c329d373ce9430a389f7c6",
+      "size": 848
+    },
+    {
+      "filename": "03_bilingual_client_note.docx",
+      "logical_source_id": "SRC-CLIENT-NOTE",
+      "source_revision": 1,
+      "replaces": null,
+      "sha256": "933f1754f9e70ed9cc0ab6ed374a4112142626c4a094554c71cc8120d2a8b690",
+      "size": 36999
+    },
+    {
+      "filename": "04_cap_amendments.docx",
+      "logical_source_id": "SRC-AMENDMENTS",
+      "source_revision": 1,
+      "replaces": null,
+      "sha256": "720f2bc1eb34ce9303e6cb8dc48bcec8c961047253abd7eb9a7e4e3c96fc223e",
+      "size": 36746
+    },
+    {
+      "filename": "05_confidentiality_memorandum.docx",
+      "logical_source_id": "SRC-CONFIDENTIALITY",
+      "source_revision": 1,
+      "replaces": null,
+      "sha256": "2cf7cdfc5b642a40738607c48e8c1079604507051b51601f9f7677ee38787b65",
+      "size": 36700
+    },
+    {
+      "filename": "06_closing_checklist.docx",
+      "logical_source_id": "SRC-CHECKLIST",
+      "source_revision": 1,
+      "replaces": null,
+      "sha256": "98d07d2a4c23cd773792ddc820e7dbfabc4f7a4ee991d6a5d3f64368e00279a4",
+      "size": 36740
+    },
+    {
+      "filename": "07_acquisition_agreement_v2.docx",
+      "logical_source_id": "SRC-AGREEMENT",
+      "source_revision": 2,
+      "replaces": "01_acquisition_agreement_v1.docx",
+      "sha256": "c0c204870ab32f1988d6d0330300cfe5748d35032081dd881479526bdb06cb3a",
+      "size": 36910
+    },
+    {
+      "filename": "08_aravali_private_memo.docx",
+      "logical_source_id": "SRC-ARAVALI-MEMO",
+      "source_revision": 1,
+      "replaces": null,
+      "sha256": "c32c83f5900b24d5d561ad34222f12183316eb6fa2c2fa4ed5327015bec3e3e7",
+      "size": 36724
+    },
+    {
+      "filename": "09_malabar_restructuring_note.docx",
+      "logical_source_id": "SRC-MALABAR-NOTE",
+      "source_revision": 1,
+      "replaces": null,
+      "sha256": "021de220f222ad3d5995d9ff9e5dd5c75835659bd482256f30be920c07bdbf05",
+      "size": 36715
+    }
+  ]
+}

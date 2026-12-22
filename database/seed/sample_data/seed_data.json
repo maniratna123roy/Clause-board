@@ -1,0 +1,52 @@
+{
+  "firms": [
+    {"id": "firm-mehtarao", "name": "Mehta & Rao Legal", "code_prefix": "MR"},
+    {"id": "firm-iyermenon", "name": "Iyer & Menon Associates", "code_prefix": "IM"}
+  ],
+  "users": [
+    {"id": "user-maya", "name": "Maya Sen", "email": "maya@mehtarao.example", "firm_id": "firm-mehtarao", "firm_role": "partner", "invited_by": null},
+    {"id": "user-arjun", "name": "Arjun Rao", "email": "arjun@mehtarao.example", "firm_id": "firm-mehtarao", "firm_role": "editor", "invited_by": "user-maya"},
+    {"id": "user-nisha", "name": "Nisha Verma", "email": "nisha@mehtarao.example", "firm_id": "firm-mehtarao", "firm_role": "editor", "invited_by": "user-maya"},
+    {"id": "user-kabir", "name": "Kabir Shah", "email": "kabir@outside.example", "firm_id": "firm-mehtarao", "firm_role": "guest", "invited_by": "user-maya"},
+    {"id": "user-leena", "name": "Leena Iyer", "email": "leena@iyermenon.example", "firm_id": "firm-iyermenon", "firm_role": "partner", "invited_by": null}
+  ],
+  "clients": [
+    {"id": "client-aravali", "firm_id": "firm-mehtarao", "name": "Aravali Infrastructures"},
+    {"id": "client-sahyadri", "firm_id": "firm-mehtarao", "name": "Sahyadri Energy"},
+    {"id": "client-malabar", "firm_id": "firm-iyermenon", "name": "Malabar Ports"}
+  ],
+  "cases": [
+    {
+      "id": "case-aravali",
+      "firm_id": "firm-mehtarao",
+      "client_id": "client-aravali",
+      "code": "MR-0001",
+      "name": "Aravali acquisition",
+      "created_by": "user-maya",
+      "members": [{"user_id": "user-maya", "role": "partner"}]
+    },
+    {
+      "id": "case-sahyadri",
+      "firm_id": "firm-mehtarao",
+      "client_id": "client-sahyadri",
+      "code": "MR-0002",
+      "name": "Sahyadri acquisition",
+      "created_by": "user-maya",
+      "members": [
+        {"user_id": "user-maya", "role": "partner"},
+        {"user_id": "user-arjun", "role": "editor"},
+        {"user_id": "user-nisha", "role": "editor"},
+        {"user_id": "user-kabir", "role": "reviewer"}
+      ]
+    },
+    {
+      "id": "case-malabar",
+      "firm_id": "firm-iyermenon",
+      "client_id": "client-malabar",
+      "code": "IM-0001",
+      "name": "Malabar restructuring",
+      "created_by": "user-leena",
+      "members": [{"user_id": "user-leena", "role": "partner"}]
+    }
+  ]
+}

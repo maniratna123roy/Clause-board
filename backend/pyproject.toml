@@ -1,0 +1,39 @@
+[project]
+name = "clauseboard-backend"
+version = "0.1.0"
+description = "Clauseboard backend: FastAPI + SQLite legal workspace"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.30,<1",
+  "sqlalchemy>=2.0,<2.2",
+  "pydantic>=2.7,<3",
+  "pydantic-settings>=2.2,<3",
+  "argon2-cffi>=23.1,<24",
+  "cryptography>=42,<45",
+  "python-docx>=1.1,<2",
+  "pdfplumber>=0.11,<1",
+  "python-multipart>=0.0.9,<1",
+  "structlog>=24.1,<26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "httpx>=0.27,<1", "ruff>=0.5,<1"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

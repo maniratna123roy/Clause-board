@@ -1,0 +1,29 @@
+{
+  "example_selection": "The Seller’s aggregate liability under this agreement shall not exceed INR 3,000,000 in the aggregate.",
+  "scenarios": {
+    "NORMAL": {
+      "proposed_text": "The Seller’s total liability under this agreement must not exceed INR 3,000,000 in total."
+    },
+    "DELAYED_RESULT": {
+      "proposed_text": "The Seller’s total liability under this agreement must not exceed INR 3,000,000 in total."
+    },
+    "DUPLICATE_RESULT": {
+      "proposed_text": "The Seller’s total liability under this agreement must not exceed INR 3,000,000 in total."
+    },
+    "CANCELLED": {
+      "proposed_text": "The Seller’s total liability under this agreement must not exceed INR 3,000,000 in total."
+    },
+    "RETRY_OLD_REPLY": {
+      "proposed_text": "The Seller’s total liability under this agreement must not exceed INR 3,000,000 in total."
+    },
+    "ACCESS_REMOVED": {
+      "proposed_text": "The Seller’s total liability under this agreement must not exceed INR 3,000,000 in total."
+    },
+    "CONTEXT_REMOVED": {
+      "proposed_text": "The Seller’s total liability under this agreement must not exceed INR 3,000,000 in total."
+    },
+    "FAILED": {
+      "error": "provider_failed"
+    }
+  }
+}
