@@ -13,42 +13,119 @@ single local SQLite file (WAL, `synchronous=FULL`, foreign keys on).
 
 - Python 3.11+ and Node 20+ (tested on Windows 10/11, Python 3.11.9, Node 20).
 - Everything runs locally. No paid keys or cloud services are needed.
+- There is no separate database server. The database is a single local SQLite file
+  (`database/data/workspace.db`). The `reset` command below creates it, applies all
+  migrations and seeds the demo data.
+
+### Quick start (Windows PowerShell) - copy and paste, one block at a time
+
+Prerequisite check (run once):
 
 ```powershell
-# from the repository root
-make setup          # creates backend/.venv, installs deps, npm install, copies env files
-make reset          # deletes runtime data, applies migrations, seeds demo data
+python --version        # must be 3.11.x
+node --version          # must be v20.x or newer
+npm --version
 ```
 
-Without `make` (Windows two-terminal setup):
+Step 1 - install backend dependencies (from the repository root):
 
 ```powershell
-python -m venv backend/.venv
-backend/.venv/Scripts/pip install -e backend
-cd frontend; npm install; cd ..
+cd "C:\path\to\clauseboard"
+python -m pip install -e backend
+```
+
+(Optional, recommended) use a virtual environment instead of the global Python:
+
+```powershell
+cd "C:\path\to\clauseboard"
+python -m venv backend\.venv
+backend\.venv\Scripts\pip install -e backend
+```
+
+Step 2 - install frontend dependencies:
+
+```powershell
+cd "C:\path\to\clauseboard\frontend"
+npm install
+cd ..
+```
+
+Step 3 - create the environment files (copy the template once):
+
+```powershell
+cd "C:\path\to\clauseboard"
 copy .env.example backend\.env
 copy .env.example frontend\.env.local
-cd backend; ..\backend\.venv\Scripts\python -m app.cli reset
 ```
 
-Start both servers:
+Step 4 - create and seed the database (this is the "database server" setup; SQLite is
+file-based, no daemon to start):
 
 ```powershell
-cd backend; ..\backend\.venv\Scripts\uvicorn app.main:app --port 8000   # terminal 1
-cd frontend; npm run dev                                                 # terminal 2
+cd "C:\path\to\clauseboard\backend"
+python -m app.cli reset
 ```
 
-Open http://localhost:3000. Interactive API docs: http://localhost:8000/docs.
-`make reset-demo` creates demo branches. `make check` runs lint, backend tests,
-frontend build and knip. If port 8000 is busy, use another port:
+This prints the demo account emails and passwords. Re-run it any time to wipe and
+re-seed the data. To keep extra demo branches, use `python -m app.cli reset --with-demo-work`.
+
+Step 5 - start the backend server (Terminal 1, leave it running):
 
 ```powershell
-cd backend; ..\backend\.venv\Scripts\uvicorn app.main:app --port 8001
-cd frontend; $env:BACKEND_URL="http://localhost:8001"; $env:NEXT_PUBLIC_WS_URL="ws://localhost:8001"; npm run dev
+cd "C:\path\to\clauseboard\backend"
+python -m uvicorn app.main:app --port 8000
+```
+
+If you used the virtual environment, replace `python -m uvicorn` with
+`..\backend\.venv\Scripts\uvicorn` (or run from inside `backend/` with
+`..\.venv\Scripts\python -m uvicorn app.main:app --port 8000`).
+
+Step 6 - start the frontend server (Terminal 2, leave it running):
+
+```powershell
+cd "C:\path\to\clauseboard\frontend"
+npm run dev
+```
+
+Step 7 - open the app:
+
+- Frontend: http://localhost:3000
+- Backend API docs: http://localhost:8000/docs
+
+### If port 8000 is already in use
+
+Pick another port and point the frontend at it:
+
+```powershell
+# Terminal 1 (backend)
+cd "C:\path\to\clauseboard\backend"
+python -m uvicorn app.main:app --port 8001
+
+# Terminal 2 (frontend)
+cd "C:\path\to\clauseboard\frontend"
+$env:BACKEND_URL = "http://localhost:8001"
+$env:NEXT_PUBLIC_WS_URL = "ws://localhost:8001"
+npm run dev
 ```
 
 `BACKEND_URL` sets the proxy target in `frontend/next.config.ts` (default
 `http://localhost:8000`). `NEXT_PUBLIC_WS_URL` sets the WebSocket URL.
+
+### Optional: separate commands reference
+
+- Database only (create tables, no seed): `cd backend; python -m app.cli init-db`
+- Seed only (assumes empty DB): `cd backend; python -m app.cli seed`
+- Reset + demo branches: `cd backend; python -m app.cli reset --with-demo-work`
+- Backend tests: `cd backend; python -m pytest -q`
+- Backend lint: `cd backend; python -m ruff check .`
+- Frontend typecheck: `cd frontend; npx tsc --noEmit`
+- Frontend lint: `cd frontend; npm run lint`
+- Frontend build: `cd frontend; npm run build`
+- Frontend knip: `cd frontend; npx knip`
+
+`make setup` / `make reset` / `make check` work if you have `make` installed (Git
+Bash, MSYS2 or WSL); on a stock Windows PowerShell they are not available, so use
+the commands above.
 
 ## Demo accounts
 
