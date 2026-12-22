@@ -1,6 +1,14 @@
 "use client";
 
-import { FileText, GitBranch, History, MessageSquare, Save, Sparkles } from "lucide-react";
+import {
+  FileText,
+  GitBranch,
+  History,
+  MessageSquare,
+  RefreshCw,
+  Save,
+  Sparkles,
+} from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -70,6 +78,7 @@ export function EditorToolbar({
   onSwitchBranch,
   onOpenHistory,
   onRestoreHead,
+  onRefresh,
   onToggleSource,
   onToggleNotes,
   onToggleAi,
@@ -92,6 +101,7 @@ export function EditorToolbar({
   onSwitchBranch: (branchId: string) => void;
   onOpenHistory: () => void;
   onRestoreHead: (revisionId: string) => void;
+  onRefresh: () => void;
   onToggleSource: () => void;
   onToggleNotes: () => void;
   onToggleAi: () => void;
@@ -133,6 +143,19 @@ export function EditorToolbar({
             savedAt={savedAt}
             unsavedCount={unsavedCount}
           />
+          <button
+            type="button"
+            onClick={onRefresh}
+            title="Load the latest version from the server"
+            className="group inline-flex h-8 items-center gap-1.5 rounded-full border border-rule bg-sheet px-3 text-[13px] font-medium text-graphite transition-all duration-200 hover:-translate-y-0.5 hover:border-baize hover:bg-baize-wash hover:text-baize"
+          >
+            <RefreshCw
+              size={14}
+              strokeWidth={1.75}
+              className="transition-transform duration-300 group-hover:rotate-180"
+            />
+            Refresh
+          </button>
           <PresenceStack presence={presence} currentUserId={currentUserId} />
         </div>
       </div>

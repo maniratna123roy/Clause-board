@@ -33,8 +33,9 @@ export function useDocumentSocket(options: {
   enabled: boolean;
   onRefresh: () => void;
   onConflict?: () => void;
+  onAck?: (opId: string) => void;
 }) {
-  const { documentId, branchId, userId, headRevisionId, enabled, onRefresh, onConflict } =
+  const { documentId, branchId, userId, headRevisionId, enabled, onRefresh, onConflict, onAck } =
     options;
   const [syncState, setSyncState] = useState<SyncState>("saved");
   const [presence, setPresence] = useState<PresenceEntry[]>([]);
@@ -57,10 +58,12 @@ export function useDocumentSocket(options: {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refreshRef = useRef(onRefresh);
   const conflictRef = useRef(onConflict);
+  const ackRef = useRef(onAck);
   const joinedRef = useRef(false);
 
   refreshRef.current = onRefresh;
   conflictRef.current = onConflict;
+  ackRef.current = onAck;
   simulateRef.current = simulateOffline;
 
   const persist = useCallback(
@@ -84,11 +87,16 @@ export function useDocumentSocket(options: {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN || goneRef.current) return;
     if (!joinedRef.current) return;
-    for (const op of outboxRef.current) {
-      if (sentRef.current.has(op.op_id)) continue;
-      sentRef.current.add(op.op_id);
-      ws.send(JSON.stringify({ ...op, client_id: userId }));
-    }
+    const next = outboxRef.current.find((op) => !sentRef.current.has(op.op_id));
+    if (!next) return;
+    sentRef.current.add(next.op_id);
+    ws.send(
+      JSON.stringify({
+        ...next,
+        base_revision_id: headRef.current ?? next.base_revision_id,
+        client_id: userId,
+      }),
+    );
   }, [userId]);
 
   const connect = useCallback(() => {
@@ -137,6 +145,8 @@ export function useDocumentSocket(options: {
           const remaining = outboxRef.current.filter((item) => item.op_id !== opId);
           if (acked) persist(remaining);
           updateHead((message.revision_id as string | null) ?? null);
+          ackRef.current?.(opId);
+          refreshRef.current();
           if (remaining.length === 0) {
             setSyncState("saved");
             setSavedAt(
@@ -145,6 +155,8 @@ export function useDocumentSocket(options: {
                 minute: "2-digit",
               }),
             );
+          } else {
+            flush();
           }
         } else if (kind === "conflict") {
           const opId = message.op_id as string;
@@ -158,12 +170,15 @@ export function useDocumentSocket(options: {
           if (opId) {
             const remaining = outboxRef.current.filter((item) => item.op_id !== opId);
             persist(remaining);
+            ackRef.current?.(opId);
           }
           if (message.reason === "ACCESS_REVOKED") {
             goneRef.current = true;
             setUnsavedCount(outboxRef.current.length);
             persist([]);
             setSyncState("access-removed");
+          } else {
+            flush();
           }
         } else if (kind === "remote_op") {
           updateHead((message.revision_id as string | null) ?? null);
@@ -187,8 +202,9 @@ export function useDocumentSocket(options: {
         }
       },
       onClose: (event) => {
+        if (wsRef.current !== ws) return;
         joinedRef.current = false;
-        if (wsRef.current === ws) wsRef.current = null;
+        wsRef.current = null;
         if (event.code === 4403 || goneRef.current) {
           goneRef.current = true;
           setUnsavedCount(outboxRef.current.length);
@@ -260,6 +276,30 @@ export function useDocumentSocket(options: {
         payload: op.payload,
         created_at: new Date().toISOString(),
       };
+      if (op.type === "update_block" && op.block_id) {
+        const pendingIndex = outboxRef.current.findIndex(
+          (item) =>
+            item.type === "update_block" &&
+            item.block_id === op.block_id &&
+            !sentRef.current.has(item.op_id),
+        );
+        if (pendingIndex >= 0) {
+          const next = [...outboxRef.current];
+          next[pendingIndex] = {
+            ...next[pendingIndex],
+            payload: op.payload,
+            created_at: stored.created_at,
+          };
+          persist(next);
+          setSyncState("saving");
+          setLastRemote(null);
+          if (!simulateRef.current) {
+            connect();
+            flush();
+          }
+          return next[pendingIndex].op_id;
+        }
+      }
       persist([...outboxRef.current, stored]);
       setSyncState("saving");
       setLastRemote(null);
@@ -295,6 +335,26 @@ export function useDocumentSocket(options: {
     else flush();
   }, [connect, flush]);
 
+  const reconnect = useCallback(() => {
+    setSimulateOffline(false);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    const ws = wsRef.current;
+    wsRef.current = null;
+    joinedRef.current = false;
+    sentRef.current = new Set();
+    if (ws && ws.readyState <= WebSocket.OPEN) {
+      try {
+        ws.close();
+      } catch {
+        // ignore a socket that is already closed
+      }
+    }
+    goneRef.current = false;
+    setSyncState(outboxRef.current.length > 0 ? "saving" : "saved");
+    connect();
+    refreshRef.current();
+  }, [connect]);
+
   return {
     syncState,
     presence,
@@ -308,5 +368,6 @@ export function useDocumentSocket(options: {
     sendPresence,
     acknowledgeConflict,
     retryNow,
+    reconnect,
   };
 }

@@ -56,6 +56,9 @@ export function DocumentEditor({
   const [showNotes, setShowNotes] = useState(true);
   const unsentRef = useRef<Map<string, string>>(new Map());
   const serverTextRef = useRef<Map<string, string>>(new Map());
+  const draftTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const draftTextRef = useRef<Map<string, string>>(new Map());
+  const opTrackerRef = useRef<Map<string, { blockId: string; text: string }>>(new Map());
   const { data: conflictsData } = useConflicts(docId, branchId);
   const { data: commentsData } = useComments(docId, branchId);
   const createComment = useCreateComment(docId, branchId);
@@ -78,7 +81,21 @@ export function DocumentEditor({
     headRevisionId: doc.head_revision_id,
     enabled: Boolean(me?.id),
     onRefresh: refresh,
+    onAck: (opId) => {
+      const tracked = opTrackerRef.current.get(opId);
+      if (!tracked) return;
+      opTrackerRef.current.delete(opId);
+      if (unsentRef.current.get(tracked.blockId) === tracked.text) {
+        unsentRef.current.delete(tracked.blockId);
+      }
+    },
   });
+
+  function manualRefresh() {
+    refresh();
+    socket.reconnect();
+    toast("Reloaded the latest version.");
+  }
 
   useEffect(() => {
     setBlocks((current) => {
@@ -104,20 +121,54 @@ export function DocumentEditor({
     serverTextRef.current = merged;
   }, [doc.head_revision_id, doc.blocks]);
 
+  useEffect(() => {
+    const timers = draftTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
+
+  function commitBlock(blockId: string, text: string) {
+    const timer = draftTimersRef.current.get(blockId);
+    if (timer) {
+      clearTimeout(timer);
+      draftTimersRef.current.delete(blockId);
+    }
+    draftTextRef.current.delete(blockId);
+    if (!canEdit) return;
+    if ((serverTextRef.current.get(blockId) ?? "") === text) return;
+    if (unsentRef.current.get(blockId) === text) return;
+    unsentRef.current.set(blockId, text);
+    const opId = socket.enqueue({
+      type: "update_block",
+      block_id: blockId,
+      payload: { text },
+    });
+    if (opId) opTrackerRef.current.set(opId, { blockId, text });
+  }
+
   function handleDraft(blockId: string, text: string) {
     setBlocks((current) =>
       current.map((block) =>
         block.id === blockId ? { ...block, content: [{ t: text }] } : block,
       ),
     );
+    if (!canEdit) return;
+    draftTextRef.current.set(blockId, text);
+    const previous = draftTimersRef.current.get(blockId);
+    if (previous) clearTimeout(previous);
+    const timer = setTimeout(() => {
+      draftTimersRef.current.delete(blockId);
+      const latest = draftTextRef.current.get(blockId);
+      if (latest !== undefined) commitBlock(blockId, latest);
+    }, 350);
+    draftTimersRef.current.set(blockId, timer);
   }
 
   function handleCommit(blockId: string, text: string) {
     if (!canEdit) return;
-    if ((serverTextRef.current.get(blockId) ?? "") === text) return;
-    if (unsentRef.current.get(blockId) === text) return;
-    unsentRef.current.set(blockId, text);
-    socket.enqueue({ type: "update_block", block_id: blockId, payload: { text } });
+    commitBlock(blockId, text);
   }
 
   function handleInsertAfter(afterId: string) {
@@ -215,6 +266,7 @@ export function DocumentEditor({
         showAi={showAi}
         onOpenHistory={() => setHistoryOpen(true)}
         onRestoreHead={() => refresh()}
+        onRefresh={manualRefresh}
         onToggleSource={() => setShowSource((value) => !value)}
         onToggleNotes={() => setShowNotes((value) => !value)}
         onToggleAi={() => setShowAi((value) => !value)}
