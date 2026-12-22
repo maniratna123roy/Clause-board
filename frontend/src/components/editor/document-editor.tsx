@@ -59,6 +59,8 @@ export function DocumentEditor({
   const draftTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const draftTextRef = useRef<Map<string, string>>(new Map());
   const opTrackerRef = useRef<Map<string, { blockId: string; text: string }>>(new Map());
+  const typingIdleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingBlockRef = useRef<string | null>(null);
   const { data: conflictsData } = useConflicts(docId, branchId);
   const { data: commentsData } = useComments(docId, branchId);
   const createComment = useCreateComment(docId, branchId);
@@ -95,6 +97,18 @@ export function DocumentEditor({
     refresh();
     socket.reconnect();
     toast("Reloaded the latest version.");
+  }
+
+  useEffect(() => {
+    return () => {
+      if (typingIdleRef.current) clearTimeout(typingIdleRef.current);
+    };
+  }, []);
+
+  const editingByBlock: Record<string, string[]> = {};
+  for (const entry of socket.presence) {
+    if (entry.user_id === me?.id || !entry.block_id || entry.state !== "typing") continue;
+    (editingByBlock[entry.block_id] ??= []).push(entry.name);
   }
 
   useEffect(() => {
@@ -148,6 +162,20 @@ export function DocumentEditor({
     if (opId) opTrackerRef.current.set(opId, { blockId, text });
   }
 
+  function markEditing(blockId: string, typing = true) {
+    if (!canEdit) return;
+    typingBlockRef.current = blockId;
+    socket.sendPresence(blockId, typing ? "typing" : "online");
+    if (typingIdleRef.current) clearTimeout(typingIdleRef.current);
+    typingIdleRef.current = setTimeout(() => {
+      socket.sendPresence(typingBlockRef.current, "online");
+    }, 1800);
+  }
+
+  function handleFocusBlock(blockId: string) {
+    markEditing(blockId);
+  }
+
   function handleDraft(blockId: string, text: string) {
     setBlocks((current) =>
       current.map((block) =>
@@ -155,6 +183,7 @@ export function DocumentEditor({
       ),
     );
     if (!canEdit) return;
+    markEditing(blockId);
     draftTextRef.current.set(blockId, text);
     const previous = draftTimersRef.current.get(blockId);
     if (previous) clearTimeout(previous);
@@ -169,6 +198,9 @@ export function DocumentEditor({
   function handleCommit(blockId: string, text: string) {
     if (!canEdit) return;
     commitBlock(blockId, text);
+    if (typingIdleRef.current) clearTimeout(typingIdleRef.current);
+    typingBlockRef.current = null;
+    socket.sendPresence(null, "online");
   }
 
   function handleInsertAfter(afterId: string) {
@@ -296,8 +328,10 @@ export function DocumentEditor({
               canRewrite={canRewrite}
               conflicts={conflicts}
               selection={selection}
+              editingByBlock={editingByBlock}
               onDraftChange={handleDraft}
               onCommit={handleCommit}
+              onFocusBlock={handleFocusBlock}
               onInsertAfter={handleInsertAfter}
               onDelete={handleDelete}
               onMove={handleMove}

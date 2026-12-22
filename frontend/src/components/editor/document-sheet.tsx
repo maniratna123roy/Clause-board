@@ -51,8 +51,10 @@ export function DocumentSheet({
   canRewrite,
   conflicts,
   selection,
+  editingByBlock,
   onDraftChange,
   onCommit,
+  onFocusBlock,
   onInsertAfter,
   onDelete,
   onMove,
@@ -67,8 +69,10 @@ export function DocumentSheet({
   canRewrite: boolean;
   conflicts: ConflictRow[];
   selection: SheetSelection | null;
+  editingByBlock: Record<string, string[]>;
   onDraftChange: (blockId: string, text: string) => void;
   onCommit: (blockId: string, text: string) => void;
+  onFocusBlock: (blockId: string) => void;
   onInsertAfter: (blockId: string) => void;
   onDelete: (blockId: string) => void;
   onMove: (blockId: string, direction: "up" | "down") => void;
@@ -94,8 +98,20 @@ export function DocumentSheet({
         const isList = block.type === "list_item";
         const blockConflicts = conflicts.filter((item) => item.block_id === block.id);
         const isSelected = selection?.blockId === block.id;
+        const editors = editingByBlock[block.id] ?? [];
         return (
           <div key={block.id} className="group relative">
+            {editors.length > 0 ? (
+              <div className="animate-pop-in mb-1 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold-wash px-2 py-0.5 text-[11px] font-medium text-teal">
+                  <span
+                    aria-hidden
+                    className="h-1.5 w-1.5 animate-pulse rounded-full bg-gold"
+                  />
+                  {editors.join(", ")} {editors.length === 1 ? "is" : "are"} editing
+                </span>
+              </div>
+            ) : null}
             <div className="flex items-start gap-2">
               {isList ? (
                 <span aria-hidden className="mt-2.5 text-[17px] text-baize">
@@ -112,6 +128,7 @@ export function DocumentSheet({
                 readOnly={!canEdit}
                 rows={Math.max(1, Math.ceil(value.length / 62))}
                 onChange={(event) => onDraftChange(block.id, event.target.value)}
+                onFocus={() => onFocusBlock(block.id)}
                 onBlur={(event) => onCommit(block.id, event.target.value)}
                 onSelect={(event) => {
                   const target = event.currentTarget;
@@ -133,6 +150,7 @@ export function DocumentSheet({
                     ? "-mx-2 w-[calc(100%+1rem)] resize-none rounded-lg border-none bg-transparent px-2 py-1 font-serif text-[21px] font-semibold leading-[1.4] text-graphite transition-colors hover:bg-paper/70 focus:bg-sheet focus:outline-none focus:ring-2 focus:ring-baize/10"
                     : "-mx-2 w-[calc(100%+1rem)] resize-none rounded-lg border-none bg-transparent px-2 py-1 font-serif text-[17px] leading-[1.7] text-graphite transition-colors hover:bg-paper/70 focus:bg-sheet focus:outline-none focus:ring-2 focus:ring-baize/10"
                 }
+                style={editors.length > 0 ? { backgroundColor: "var(--gold-wash)" } : undefined}
               />
             </div>
             {canEdit ? (
