@@ -18,3 +18,4 @@ master.key
 *.egg-info/
 .DS_Store
 clauseboard.zip
+.env.example
